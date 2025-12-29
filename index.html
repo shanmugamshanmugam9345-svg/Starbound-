@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <title>Starbound – പ്രണയം</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #0f2027, #203a43, #2c5364);
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    #game {
+      text-align: center;
+      width: 100%;
+      max-width: 420px;
+      padding: 8px;
+    }
+    canvas {
+      width: 100%;
+      background: #111;
+      border-radius: 14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      touch-action: none;
+    }
+    h1 { margin: 8px 0; }
+    #story {
+      font-size: 14px;
+      opacity: 0.9;
+      min-height: 44px;
+      margin-bottom: 8px;
+    }
+    #ui {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+    .row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .main { background: #4fd1c5; }
+    .secondary { background: #ffd166; }
+    .dark { background: #5a67d8; color: #fff; }
+  </style>
+</head>
+
+<body>
+<div id="game">
+  <h1>✨ Starbound – പ്രണയം ✨</h1>
+  <div id="story"></div>
+
+  <canvas id="canvas" width="400" height="400"></canvas>
+
+  <div id="ui">
+    <span id="level">Chapter: 1</span>
+    <span id="score">Stars: 0</span>
+  </div>
+
+  <div class="row">
+    <button class="main" onclick="nextChapter()">Next Chapter</button>
+    <button class="secondary" onclick="toggleMusic()">🎵 Music</button>
+  </div>
+
+  <div class="row">
+    <button class="dark" onclick="setEnding('happy')">Happy</button>
+    <button class="dark" onclick="setEnding('sad')">Sad</button>
+    <button class="dark" onclick="setEnding('open')">Open</button>
+  </div>
+</div>
+
+<audio id="bgm" loop>
+  <source src="https://cdn.pixabay.com/audio/2022/10/30/audio_9c0b8d8f9a.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const storyText = document.getElementById("story");
+const scoreText = document.getElementById("score");
+const levelText = document.getElementById("level");
+const bgm = document.getElementById("bgm");
+
+const HERO = "ആദി";
+const HEROINE = "നീല";
+
+let chapter = 1;
+let score = 0;
+let ending = "happy";
+let musicOn = false;
+
+const baseStory = [
+  `ഒരു ശാന്തമായ രാത്രിയിൽ, ${HERO} ആകാശത്തെ നോക്കി നിന്നു. ഒരു നക്ഷത്രം അവന്റെ ഹൃദയത്തിലേക്ക് വീണതുപോലെ തോന്നി…`,
+  `ആ നക്ഷത്രം അവനെ ${HEROINE}യുടെ ഓർമ്മകളിലേക്ക് നയിച്ചു. പറഞ്ഞുപോകാൻ കഴിയാതിരുന്ന പ്രണയം.`,
+  `ഓരോ നക്ഷത്രവും ശേഖരിക്കുമ്പോൾ, ${HEROINE}യുടെ ചിരി അവന്റെ ഹൃദയത്തിൽ തെളിഞ്ഞു.`,
+  `${HERO} തന്റെ പ്രണയത്തിന്റെ വഴിത്തിരിവിൽ എത്തി…`
+];
+
+const endings = {
+  happy: `${HERO}യും ${HEROINE}യും വീണ്ടും കണ്ടുമുട്ടി. നക്ഷത്രങ്ങൾ സാക്ഷിയായി — പ്രണയം ജയിച്ചു.`,
+  sad: `${HERO} അവളെ കാണാതെ മടങ്ങി. പക്ഷേ പ്രണയം അവന്റെ ഹൃദയത്തിൽ ജീവിച്ചു.`,
+  open: `${HERO} ആകാശത്തെ നോക്കി ചിരിച്ചു. ബാക്കി കഥ നീ തീരുമാനിക്കൂ…`
+};
+
+const player = { x: 200, y: 200, r: 14 };
+const star = { x: 100, y: 100, r: 10 };
+
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  canvas.width = r.width;
+  canvas.height = r.width;
+}
+window.addEventListener("resize", resize);
+resize();
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
+  ctx.fillStyle = "#4fd1c5";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(star.x, star.y, star.r, 0, Math.PI*2);
+  ctx.fillStyle = "gold";
+  ctx.fill();
+
+  if (Math.hypot(player.x-star.x, player.y-star.y) < player.r+star.r) {
+    score++;
+    scoreText.textContent = "Stars: " + score;
+    star.x = Math.random()*(canvas.width-40)+20;
+    star.y = Math.random()*(canvas.height-40)+20;
+  }
+
+  requestAnimationFrame(draw);
+}
+
+function setStory() {
+  storyText.textContent =
+    chapter <= baseStory.length ? baseStory[chapter-1] : endings[ending];
+  levelText.textContent = "Chapter: " + Math.min(chapter, baseStory.length+1);
+}
+
+function nextChapter() { chapter++; setStory(); }
+function setEnding(e) { ending=e; chapter=baseStory.length+1; setStory(); }
+function toggleMusic() {
+  musicOn ? bgm.pause() : bgm.play();
+  musicOn = !musicOn;
+}
+
+canvas.addEventListener("mousemove", e => {
+  const r = canvas.getBoundingClientRect();
+  player.x = e.clientX - r.left;
+  player.y = e.clientY - r.top;
+});
+canvas.addEventListener("touchmove", e => {
+  const r = canvas.getBoundingClientRect();
+  player.x = e.touches[0].clientX - r.left;
+  player.y = e.touches[0].clientY - r.top;
+  e.preventDefault();
+},{passive:false});
+
+setStory();
+draw();
+</script>
+</body>
+  </html>
